@@ -1,0 +1,17 @@
+Origin: photosvideossecondesios12and16 Repo
+Label: photosvideossecondesios12and16
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: Source permanente gratuite pour WiFiHzLock
+Date: Sun, 20 Dec 2026 00:59:32 +0000
+MD5Sum:
+ a870cb726bbd05977ebdd118e9583c1d 1532 Packages
+ e62e3df7a5deb3db41f8887b28b61e05 641 Packages.gz
+ 6eb3ceb7c164e7ec4e49a0d664c67499 786 Packages.bz2
+SHA256:
+ 5cf5c11c928862f1641a7f41c9725ebd4d6f35e3929edfcbb72b7f4fd9aa299d 1532 Packages
+ 5d827b4d5e718849bdbf74521c9e56eebceb5308841b3d68c56511a7d9eb5658 641 Packages.gz
+ b6241fe7043f6e2c3f57ccb080864cab5f5a4dc00720b0c3b345e62a2f9c1c42 786 Packages.bz2
