@@ -1,0 +1,113 @@
+name: Build WiFiHzLock (.deb Rootful + Rootless) & Publish APT Repo
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-extract uploaded .zip (if present)
+        id: source
+        run: |
+          ZIP_FILE=$(ls -1 WiFiHzLock-*.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Archive détectée : $ZIP_FILE"
+            mkdir -p /tmp/whz_src
+            unzip -oq "$ZIP_FILE" -d /tmp/whz_src
+            if [ -d "/tmp/whz_src/WiFiHzLock-0.1" ]; then
+              cp -rf "/tmp/whz_src/WiFiHzLock-0.1/." .
+            else
+              cp -rf /tmp/whz_src/. .
+            fi
+          fi
+          if [ -f "Makefile" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Theos & iOS SDKs
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          brew install ldid dpkg xz gnu-tar
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos/sdks"
+          git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+
+      - name: Build Rootful (.deb iphoneos-arm)
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          export THEOS="$HOME/theos"
+          make clean || true
+          make package FINALPACKAGE=1
+          mkdir -p repo/debs
+          cp packages/*.deb repo/debs/
+
+      - name: Build Rootless (.deb iphoneos-arm64)
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          export THEOS="$HOME/theos"
+          make clean || true
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          cp packages/*.deb repo/debs/
+
+      - name: Generate APT Packages & Release metadata
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          cd repo
+          dpkg-scanpackages -m ./debs > Packages
+          gzip -c9 Packages > Packages.gz
+          bzip2 -c9 Packages > Packages.bz2
+          {
+            echo "Origin: photosvideossecondesios12and16 Repo"
+            echo "Label: photosvideossecondesios12and16"
+            echo "Suite: stable"
+            echo "Version: 1.0"
+            echo "Codename: ios"
+            echo "Architectures: iphoneos-arm iphoneos-arm64"
+            echo "Components: main"
+            echo "Description: Source permanente gratuite pour WiFiHzLock"
+            echo "Date: $(LC_ALL=C date -Ru)"
+            echo "MD5Sum:"
+            for f in Packages Packages.gz Packages.bz2; do
+              printf " %s %s %s\n" "$(md5 -q "$f")" "$(wc -c < "$f" | tr -d ' ')" "$f"
+            done
+            echo "SHA256:"
+            for f in Packages Packages.gz Packages.bz2; do
+              printf " %s %s %s\n" "$(shasum -a 256 "$f" | awk '{print $1}')" "$(wc -c < "$f" | tr -d ' ')" "$f"
+            done
+          } > Release
+
+      - name: Upload built .deb artifacts
+        if: steps.source.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiHzLock-v0.1-debs
+          path: repo/debs/*.deb
+
+      - name: Publish .deb files to GitHub Releases
+        if: steps.source.outputs.ready == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1
+          name: WiFiHzLock v0.1
+          files: repo/debs/*.deb
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish repo to GitHub Pages (gh-pages)
+        if: steps.source.outputs.ready == 'true'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./repo
