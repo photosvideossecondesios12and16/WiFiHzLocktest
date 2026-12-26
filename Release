@@ -6,12 +6,12 @@ Codename: ios
 Architectures: iphoneos-arm iphoneos-arm64
 Components: main
 Description: Source permanente gratuite pour WiFiHzLock et futurs tweaks
-Date: Sat, 26 Dec 2026 21:22:41 +0000
+Date: Sat, 26 Dec 2026 21:36:32 +0000
 MD5Sum:
- 23d4c39929266329727b17d7b68e61a8 1532 Packages
- c6c60d2f5e932ba544d2d071fcb430e5 635 Packages.gz
- 6d078c701a23f5f50a849c406dd9e4e5 769 Packages.bz2
+ 93bf84e32ce62cd4e3f0318d1bf8f4af 1532 Packages
+ 7396b8629c097c72c4949b26d9038fbc 636 Packages.gz
+ e47da12960c8c90eef5ec347c1df1e11 785 Packages.bz2
 SHA256:
- c2a9bd838b558a4d0da5715d0da0d0368f6e14a7e7a1f40743e99e14380356dd 1532 Packages
- 991fde015a66ddba3d91480534b772d69246fc8e1d69bf47365caa374600b90b 635 Packages.gz
- 0bb01cc732365074139fa5ccf4c3f40c2dac61d43eaad2b3edaf89c96e340b59 769 Packages.bz2
+ b0e823df3f165be55c39b6928cbeb80dab8e5cc154a798cb1faf10d2965f94fc 1532 Packages
+ 6fbd4616efdc445a972646bd8d39089e787743755b597c5a6f20d9d4e1325246 636 Packages.gz
+ 1de85c79743bfd470907951b572754dbaa320aadbbf253a28b8912e2b6fea925 785 Packages.bz2

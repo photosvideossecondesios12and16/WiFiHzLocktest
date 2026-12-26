@@ -5,10 +5,10 @@ Maintainer: photosvideossecondesios12and16
 Installed-Size: 568
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader
 Filename: ./debs/com.photosvideossecondesios12and16.wifihzlock_0.1_iphoneos-arm64.deb
-Size: 66442
-MD5sum: e9a027a0e2ab59c9c261a12a90928a51
-SHA1: 5ecc2c04e6e562f0f9d71062e10323e967c29db4
-SHA256: e52895e6ac406d4f536acf582b04f6e2f7c8ac7c2885a7b2773f093faf858ba6
+Size: 69828
+MD5sum: 0e4a47f5bd82b0eecd34e661fcd6b7ce
+SHA1: d973f80df6278ff5e2c050879517de408ea65535
+SHA256: 619f4cdccc4a7b1a1efc2a04850c2595dfb3e8afe202cfb805754fa4fb4353d2
 Section: Tweaks
 Description: Verrouille la bande (2,4 / 5 / 6 GHz) et la norme Wi-Fi (a/b/g/n/ac/ax/be) par réseau avec icônes Wi-Fi en couleur. Compatible iOS 12 (rootful) et iOS 16+ (rootless), pensé pour cohabiter avec GoodWifi.
 Author: photosvideossecondesios12and16
@@ -21,10 +21,10 @@ Maintainer: photosvideossecondesios12and16
 Installed-Size: 268
 Depends: mobilesubstrate (>= 0.9.5000), preferenceloader
 Filename: ./debs/com.photosvideossecondesios12and16.wifihzlock_0.1_iphoneos-arm.deb
-Size: 44958
-MD5sum: ede2ccdc2d4b3b4433e6a22dbf7c873d
-SHA1: d8f1f579a38dd1386318f53a6a75e4a71598766e
-SHA256: b126a6224fc055af94da00ae4b33f13deaebd384f38ac136f623541966ad704b
+Size: 47548
+MD5sum: 713fe01f5eb5224e1e88f57360ffcc8b
+SHA1: 24b97c88ca9b05269bf6e2cda907f76efe770242
+SHA256: e1dba6ce8f1bf4621ab4bde53185eca26b040a0aea2eec2caaa8cc5441964fc7
 Section: Tweaks
 Description: Verrouille la bande (2,4 / 5 / 6 GHz) et la norme Wi-Fi (a/b/g/n/ac/ax/be) par réseau avec icônes Wi-Fi en couleur. Compatible iOS 12 (rootful) et iOS 16+ (rootless), pensé pour cohabiter avec GoodWifi.
 Author: photosvideossecondesios12and16
