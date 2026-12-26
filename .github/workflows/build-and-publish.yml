@@ -34,7 +34,7 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Aucun WiFiHzLock-*.zip ni Makefile trouvé : ajoute ton .zip pour lancer la compilation."
+            echo "Aucun WiFiHzLock-*.zip ni Makefile trouvé."
           fi
 
       - name: Install Linux build dependencies
@@ -43,7 +43,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             build-essential fakeroot rsync curl unzip perl dpkg-dev \
-            bzip2 xz-utils libtinfo5 libncurses5 libz3-4 libxml2-utils ca-certificates
+            bzip2 xz-utils libtinfo5 libncurses5 libz3-4 libxml2-utils \
+            libplist-utils libplist3 ca-certificates
 
       - name: Cache Theos, Toolchain & SDK
         if: steps.source.outputs.ready == 'true'
@@ -87,6 +88,26 @@ jobs:
           if [ -x "$HOME/theos/toolchain/linux/iphone/bin/ldid" ]; then
             echo "$HOME/theos/toolchain/linux/iphone/bin" >> "$GITHUB_PATH"
           fi
+          test -x "/usr/bin/plistutil"
+          echo "=== plistutil avant correction ==="
+          which -a plistutil || true
+          find "$HOME/theos" -name 'plistutil' -ls 2>/dev/null || true
+          for p in $(find "$HOME/theos" \( -type f -o -type l \) -name 'plistutil' 2>/dev/null); do
+            echo "Remplacement de $p -> /usr/bin/plistutil"
+            rm -f "$p"
+            ln -sf /usr/bin/plistutil "$p"
+          done
+          for p in $(find "$HOME/theos" \( -type f -o -type l \) -name 'plutil' 2>/dev/null); do
+            if ldd "$p" 2>&1 | grep -q 'not found'; then
+              echo "Remplacement de $p -> /usr/bin/plistutil"
+              rm -f "$p"
+              ln -sf /usr/bin/plistutil "$p"
+            fi
+          done
+          sudo ln -sf /usr/bin/plistutil /usr/local/bin/plistutil
+          echo "=== plistutil apres correction ==="
+          which -a plistutil || true
+          ldd "$(command -v plistutil)" || true
           test -x "$HOME/theos/toolchain/linux/iphone/bin/clang"
 
       - name: Build Rootful (.deb iphoneos-arm — iPhone 7 iOS 12.1.4)
