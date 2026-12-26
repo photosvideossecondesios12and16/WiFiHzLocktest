@@ -11,6 +11,7 @@ permissions:
 jobs:
   build-and-publish:
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,17 +34,62 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Aucun WiFiHzLock-*.zip ni Makefile trouvé : ajoute ton .zip pour lancer la compilation."
           fi
 
-      - name: Setup Theos & iOS SDKs
+      - name: Install Linux build dependencies
         if: steps.source.outputs.ready == 'true'
         run: |
-          brew install ldid dpkg xz gnu-tar
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          rm -rf "$HOME/theos/sdks"
-          git clone --depth=1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential fakeroot rsync curl unzip perl dpkg-dev \
+            bzip2 xz-utils libtinfo5 libncurses5 libz3-4 libxml2-utils ca-certificates
 
-      - name: Build Rootful (.deb iphoneos-arm)
+      - name: Cache Theos, Toolchain & SDK
+        if: steps.source.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/theos
+          key: theos-ubuntu22-sdk165-v1
+
+      - name: Setup Theos, iOS Toolchain & SDK
+        if: steps.source.outputs.ready == 'true'
+        run: |
+          if [ ! -d "$HOME/theos/makefiles" ]; then
+            rm -rf "$HOME/theos"
+            git clone --depth=1 --recurse-submodules --shallow-submodules https://github.com/theos/theos.git "$HOME/theos"
+          fi
+          if [ ! -x "$HOME/theos/toolchain/linux/iphone/bin/clang" ]; then
+            rm -rf /tmp/iostc /tmp/tc.tar.* "$HOME/theos/toolchain/linux/iphone"
+            mkdir -p /tmp/iostc "$HOME/theos/toolchain/linux/iphone"
+            if curl -fSL --retry 3 "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz" -o /tmp/tc.tar.xz; then
+              tar -xJf /tmp/tc.tar.xz -C /tmp/iostc
+            elif curl -fSL --retry 3 "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain.tar.xz" -o /tmp/tc.tar.xz; then
+              tar -xJf /tmp/tc.tar.xz -C /tmp/iostc
+            else
+              curl -fSL --retry 3 "https://github.com/sbingner/llvm-project/releases/download/v10.0.0-1/linux-ios-arm64e-clang-toolchain.tar.lzma" -o /tmp/tc.tar.lzma
+              tar --lzma -xf /tmp/tc.tar.lzma -C /tmp/iostc
+            fi
+            if [ -d /tmp/iostc/linux/iphone/bin ]; then
+              cp -a /tmp/iostc/linux/iphone/. "$HOME/theos/toolchain/linux/iphone/"
+            else
+              CLANG_BIN=$(find /tmp/iostc -maxdepth 4 -type f -name clang -path '*/bin/clang' | head -n 1)
+              TC_ROOT=$(dirname "$(dirname "$CLANG_BIN")")
+              cp -a "$TC_ROOT"/. "$HOME/theos/toolchain/linux/iphone/"
+            fi
+            rm -rf /tmp/iostc /tmp/tc.tar.*
+          fi
+          if [ ! -d "$HOME/theos/sdks/iPhoneOS16.5.sdk" ]; then
+            rm -rf "$HOME/theos/sdks"
+            git clone --depth=1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$HOME/theos/sdks"
+            git -C "$HOME/theos/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          fi
+          if [ -x "$HOME/theos/toolchain/linux/iphone/bin/ldid" ]; then
+            echo "$HOME/theos/toolchain/linux/iphone/bin" >> "$GITHUB_PATH"
+          fi
+          test -x "$HOME/theos/toolchain/linux/iphone/bin/clang"
+
+      - name: Build Rootful (.deb iphoneos-arm — iPhone 7 iOS 12.1.4)
         if: steps.source.outputs.ready == 'true'
         run: |
           export THEOS="$HOME/theos"
@@ -52,7 +98,7 @@ jobs:
           mkdir -p repo/debs
           cp packages/*.deb repo/debs/
 
-      - name: Build Rootless (.deb iphoneos-arm64)
+      - name: Build Rootless (.deb iphoneos-arm64 — iPhone 8 Plus + 15 Pro + 16 Pro)
         if: steps.source.outputs.ready == 'true'
         run: |
           export THEOS="$HOME/theos"
@@ -60,7 +106,7 @@ jobs:
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           cp packages/*.deb repo/debs/
 
-      - name: Generate APT Packages & Release metadata
+      - name: Generate APT Packages & Release metadata (with SHA256 hashes)
         if: steps.source.outputs.ready == 'true'
         run: |
           cd repo
@@ -75,15 +121,15 @@ jobs:
             echo "Codename: ios"
             echo "Architectures: iphoneos-arm iphoneos-arm64"
             echo "Components: main"
-            echo "Description: Source permanente gratuite pour WiFiHzLock"
+            echo "Description: Source permanente gratuite pour WiFiHzLock et futurs tweaks"
             echo "Date: $(LC_ALL=C date -Ru)"
             echo "MD5Sum:"
             for f in Packages Packages.gz Packages.bz2; do
-              printf " %s %s %s\n" "$(md5 -q "$f")" "$(wc -c < "$f" | tr -d ' ')" "$f"
+              printf " %s %s %s\n" "$(md5sum "$f" | awk '{print $1}')" "$(wc -c < "$f" | tr -d ' ')" "$f"
             done
             echo "SHA256:"
             for f in Packages Packages.gz Packages.bz2; do
-              printf " %s %s %s\n" "$(shasum -a 256 "$f" | awk '{print $1}')" "$(wc -c < "$f" | tr -d ' ')" "$f"
+              printf " %s %s %s\n" "$(sha256sum "$f" | awk '{print $1}')" "$(wc -c < "$f" | tr -d ' ')" "$f"
             done
           } > Release
 
@@ -100,6 +146,10 @@ jobs:
         with:
           tag_name: v0.1
           name: WiFiHzLock v0.1
+          body: |
+            Paquets compilés automatiquement via Theos :
+            - Rootful (iphoneos-arm) : iPhone 7 (iOS 12.1.4)
+            - Rootless (iphoneos-arm64) : iPhone 8 Plus (iOS 16.7.15) + futurs iPhone 15 Pro / 16 Pro
           files: repo/debs/*.deb
           make_latest: true
         env:
